@@ -156,6 +156,18 @@ public struct SalaryConfig: Codable, Equatable, Sendable {
     }
 }
 
+public struct SettlementPeriod: Equatable, Sendable {
+    public let start: Date
+    public let end: Date
+    public let key: String
+
+    public init(start: Date, end: Date, key: String) {
+        self.start = start
+        self.end = end
+        self.key = key
+    }
+}
+
 public struct SalaryClock: Sendable {
     public let config: SalaryConfig
 
@@ -256,6 +268,119 @@ public struct SalaryClock: Sendable {
         let elapsed = Double(secondOfDay(for: date, calendar: calendar)) -
             Double(config.schedule.startMinute * 60)
         return min(max(elapsed / duration, 0), 1)
+    }
+
+    // MARK: - Payday settlement
+
+    /// The payday in the month containing `date`, clamped to the last day of short months.
+    public func paydayDate(inMonthOf date: Date, calendar: Calendar = .current) -> Date {
+        let components = calendar.dateComponents([.year, .month], from: date)
+        let dayCount = calendar.range(of: .day, in: .month, for: date)?.count ?? 28
+        let day = min(max(config.payday, 1), dayCount)
+        return calendar.date(
+            from: DateComponents(
+                year: components.year,
+                month: components.month,
+                day: day
+            )
+        ) ?? calendar.startOfDay(for: date)
+    }
+
+    /// The first payday strictly after `date`.
+    public func nextPayday(after date: Date, calendar: Calendar = .current) -> Date {
+        let today = calendar.startOfDay(for: date)
+        let thisMonth = paydayDate(inMonthOf: today, calendar: calendar)
+        if thisMonth > today {
+            return thisMonth
+        }
+        guard let nextMonth = calendar.date(byAdding: .month, value: 1, to: today) else {
+            return thisMonth
+        }
+        return paydayDate(inMonthOf: nextMonth, calendar: calendar)
+    }
+
+    /// The most recent payday on or before `date`.
+    public func paydayOnOrBefore(_ date: Date, calendar: Calendar = .current) -> Date {
+        let today = calendar.startOfDay(for: date)
+        let thisMonth = paydayDate(inMonthOf: today, calendar: calendar)
+        if thisMonth <= today {
+            return thisMonth
+        }
+        guard let previousMonth = calendar.date(byAdding: .month, value: -1, to: today) else {
+            return thisMonth
+        }
+        return paydayDate(inMonthOf: previousMonth, calendar: calendar)
+    }
+
+    /// Whole days until the next payday. Payday itself returns 0.
+    public func daysToPayday(from date: Date, calendar: Calendar = .current) -> Int {
+        let today = calendar.startOfDay(for: date)
+        guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today) else {
+            return 0
+        }
+        let next = nextPayday(after: yesterday, calendar: calendar)
+        return calendar.dateComponents([.day], from: today, to: next).day ?? 0
+    }
+
+    /// The salary period ending on `end`, from the day after the previous payday.
+    public func periodEnding(at end: Date, calendar: Calendar = .current) -> SettlementPeriod {
+        let endDay = calendar.startOfDay(for: end)
+        let previousMonth = calendar.date(byAdding: .month, value: -1, to: endDay) ?? endDay
+        let previousPayday = paydayDate(inMonthOf: previousMonth, calendar: calendar)
+        let start = calendar.date(byAdding: .day, value: 1, to: previousPayday) ?? previousPayday
+        return SettlementPeriod(
+            start: start,
+            end: endDay,
+            key: Self.settlementKey(for: endDay, calendar: calendar)
+        )
+    }
+
+    /// Paydays that became due after `lastSettledEnd`, in ascending order.
+    ///
+    /// A `nil` baseline returns only the latest payday so a first launch never
+    /// backfills historical salary. `limit` caps catch-up after long absences.
+    public func duePeriods(
+        lastSettledEnd: Date?,
+        now: Date,
+        calendar: Calendar = .current,
+        limit: Int = 24
+    ) -> [SettlementPeriod] {
+        let latest = paydayOnOrBefore(now, calendar: calendar)
+        var periods: [SettlementPeriod] = []
+        var cursor = latest
+        var step = 0
+        while step <= limit {
+            if let lastSettledEnd,
+               cursor <= calendar.startOfDay(for: lastSettledEnd) {
+                break
+            }
+            periods.append(periodEnding(at: cursor, calendar: calendar))
+            guard let previousMonth = calendar.date(byAdding: .month, value: -1, to: cursor) else {
+                break
+            }
+            cursor = paydayDate(inMonthOf: previousMonth, calendar: calendar)
+            step += 1
+        }
+
+        let ordered = Array(periods.reversed())
+        if lastSettledEnd == nil {
+            return Array(ordered.suffix(1))
+        }
+        return Array(ordered.suffix(limit))
+    }
+
+    /// Stable `yyyy-MM-dd` key used to deduplicate automatic settlement entries.
+    public static func settlementKey(
+        for date: Date,
+        calendar: Calendar = .current
+    ) -> String {
+        let components = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(
+            format: "%04d-%02d-%02d",
+            components.year ?? 0,
+            components.month ?? 0,
+            components.day ?? 0
+        )
     }
 
     private func secondOfDay(for date: Date, calendar: Calendar) -> Int {

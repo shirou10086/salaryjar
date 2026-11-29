@@ -43,6 +43,12 @@ enum CategoryCatalog {
     }
 }
 
+struct PaydaySettlementOutcome: Equatable {
+    let periodsSettled: Int
+    let incomeCents: Int
+    let lastPeriodEnd: Date
+}
+
 @MainActor
 final class LedgerStore: ObservableObject {
     @Published private(set) var transactions: [LedgerTransaction]
@@ -110,6 +116,75 @@ final class LedgerStore: ObservableObject {
     func clearAll() {
         transactions = []
         save()
+    }
+
+    /// Records any paydays that became due since the last settlement.
+    ///
+    /// The first run only stores a baseline so a fresh install never backfills
+    /// historical salary. Each settled period is deduplicated by `settlementKey`.
+    @discardableResult
+    func settlePaydayIfDue(
+        salary: SalaryConfig,
+        lastSettledPeriodEnd: Date?,
+        autoSettleEnabled: Bool,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> PaydaySettlementOutcome? {
+        guard autoSettleEnabled else { return nil }
+
+        let clock = SalaryClock(config: salary)
+        guard let lastSettledPeriodEnd else {
+            let baseline = clock.paydayOnOrBefore(now, calendar: calendar)
+            return PaydaySettlementOutcome(
+                periodsSettled: 0,
+                incomeCents: 0,
+                lastPeriodEnd: baseline
+            )
+        }
+
+        let due = clock.duePeriods(
+            lastSettledEnd: lastSettledPeriodEnd,
+            now: now,
+            calendar: calendar
+        )
+        guard let lastPeriod = due.last else { return nil }
+
+        var settledCount = 0
+        for period in due {
+            let key = "income:\(period.key)"
+            guard !transactions.contains(where: { $0.settlementKey == key }) else {
+                continue
+            }
+            if salary.monthlySalaryCents > 0 {
+                let occurredAt = calendar.date(
+                    byAdding: .hour,
+                    value: 9,
+                    to: period.end
+                ) ?? period.end
+                transactions.insert(
+                    LedgerTransaction(
+                        type: .income,
+                        amountCents: salary.monthlySalaryCents,
+                        category: "salary",
+                        note: "",
+                        occurredAt: occurredAt,
+                        settlementKey: key
+                    ),
+                    at: 0
+                )
+                settledCount += 1
+            }
+        }
+
+        if settledCount > 0 {
+            save()
+        }
+
+        return PaydaySettlementOutcome(
+            periodsSettled: settledCount,
+            incomeCents: settledCount * salary.monthlySalaryCents,
+            lastPeriodEnd: lastPeriod.end
+        )
     }
 
     func transactions(in month: Date, calendar: Calendar = .current) -> [LedgerTransaction] {

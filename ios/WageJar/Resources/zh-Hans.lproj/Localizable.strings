@@ -83,6 +83,7 @@
 "ledger.dayExpense" = "支出 %@";
 "ledger.deleteTitle" = "删除这笔记录？";
 "ledger.deleteHint" = "删除后无法恢复。";
+"ledger.autoSettled" = "自动入账";
 "ledger.previousMonth" = "上个月";
 "ledger.currentMonth" = "回到本月";
 "ledger.nextMonth" = "下个月";
@@ -104,6 +105,8 @@
 "settings.salarySection" = "薪资";
 "settings.monthlySalary" = "月薪";
 "settings.payday" = "发薪日";
+"settings.autoSettle" = "发薪日自动入账";
+"settings.autoSettleHint" = "发薪日打开 WageJar 时，自动把完整月薪记入账本。首次开启不会补记历史工资。";
 "settings.paidDays" = "每月计薪天数";
 "settings.workHours" = "工作时间";
 "settings.workStart" = "上班";

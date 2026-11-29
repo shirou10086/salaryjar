@@ -9,7 +9,7 @@
 | 平台 | 直接下载 | 安装方式 |
 | --- | --- | --- |
 | Android | [`WageJar-v0.4.5.apk`](https://github.com/shirou10086/salaryjar/releases/latest/download/WageJar-v0.4.5.apk) | 下载 APK 后直接安装 |
-| iOS | 暂无预签名安装包 | 需要使用 Xcode 签名、AltStore/Sideloadly 侧载，或上架 TestFlight/App Store |
+| iOS | 暂无预签名安装包 | 使用 CI 产出的未签名 IPA 配合 Sideloadly/AltStore 侧载，或使用 Xcode 签名、上架 TestFlight/App Store |
 
 Android 最低支持 Android 8.0（API 26）。首次安装时，系统可能要求允许当前浏览器或文件管理器
 安装未知应用。APK 使用独立发布证书签名，SHA-256 校验值附在对应 Release 中。
@@ -118,6 +118,13 @@ open WageJar.xcodeproj
 需要完整安装 Xcode，并安装 iOS 17 或更高版本的模拟器运行时。由于 iOS 不允许第三方应用像
 Android 前台服务一样持续刷新常驻通知，当前 iOS 版在应用打开时实时显示收入；后续可使用
 Live Activity 扩展锁屏展示，但刷新频率由系统控制。
+
+iOS 版支持发薪日自动入账：应用启动或回到前台时结算到期工资，同一周期只入账一次；首次
+安装只记录基线，不会补记历史工资。该开关可在“设置 → 薪资 → 发薪日自动入账”中关闭。
+
+没有 Mac 也可以在 Windows 上真机测试：GitHub Actions 的 `iOS CI` 工作流会生成未签名 IPA
+产物，下载后使用 Sideloadly 配合免费 Apple ID 签名安装即可。完整步骤见
+[iOS 构建说明](ios/README.md#test-on-windows-with-a-real-iphone)。
 
 ## 计算规则
 

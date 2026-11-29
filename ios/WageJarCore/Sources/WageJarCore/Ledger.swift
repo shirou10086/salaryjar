@@ -14,6 +14,12 @@ public struct LedgerTransaction: Codable, Equatable, Identifiable, Sendable {
     public var category: String
     public var note: String
     public var occurredAt: Date
+    /// Non-nil for entries created by automatic payday settlement.
+    public var settlementKey: String?
+
+    public var isAutomatic: Bool {
+        settlementKey != nil
+    }
 
     public init(
         id: UUID = UUID(),
@@ -21,7 +27,8 @@ public struct LedgerTransaction: Codable, Equatable, Identifiable, Sendable {
         amountCents: Int,
         category: String,
         note: String = "",
-        occurredAt: Date = Date()
+        occurredAt: Date = Date(),
+        settlementKey: String? = nil
     ) {
         self.id = id
         self.type = type
@@ -29,6 +36,7 @@ public struct LedgerTransaction: Codable, Equatable, Identifiable, Sendable {
         self.category = category
         self.note = note
         self.occurredAt = occurredAt
+        self.settlementKey = settlementKey
     }
 }
 
