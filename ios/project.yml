@@ -39,7 +39,22 @@ targets:
     scheme:
       gatherCoverageData: true
       testTargets:
+        - WageJarTests
         - WageJarUITests
+  WageJarTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: WageJarTests
+    dependencies:
+      - target: WageJar
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.wagejar.app.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/WageJar.app/WageJar"
+        BUNDLE_LOADER: "$(TEST_HOST)"
   WageJarUITests:
     type: bundle.ui-testing
     platform: iOS
