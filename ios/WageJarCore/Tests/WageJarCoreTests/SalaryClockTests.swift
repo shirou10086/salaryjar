@@ -106,6 +106,90 @@ final class SalaryClockTests: XCTestCase {
         XCTAssertEqual(LedgerMath.savingsCents(transactions: transactions), 7_300)
     }
 
+    func testDuePeriodsReturnsUnsettledPaydaysInOrder() {
+        let clock = SalaryClock(config: defaultConfig)
+        let due = clock.duePeriods(
+            lastSettledEnd: date(year: 2026, month: 8, day: 15),
+            now: date(year: 2026, month: 11, day: 20, hour: 10),
+            calendar: calendar
+        )
+
+        XCTAssertEqual(due.map(\.key), ["2026-09-15", "2026-10-15", "2026-11-15"])
+        XCTAssertEqual(due.first?.start, date(year: 2026, month: 8, day: 16))
+        XCTAssertEqual(due.last?.start, date(year: 2026, month: 10, day: 16))
+        XCTAssertEqual(due.last?.end, date(year: 2026, month: 11, day: 15))
+    }
+
+    func testDuePeriodsWithoutBaselineReturnsLatestPaydayOnly() {
+        let clock = SalaryClock(config: defaultConfig)
+        let due = clock.duePeriods(
+            lastSettledEnd: nil,
+            now: date(year: 2026, month: 11, day: 20, hour: 10),
+            calendar: calendar
+        )
+
+        XCTAssertEqual(due.map(\.key), ["2026-11-15"])
+    }
+
+    func testDuePeriodsOnPaydayUsesThatPayday() {
+        let clock = SalaryClock(config: defaultConfig)
+        let due = clock.duePeriods(
+            lastSettledEnd: date(year: 2026, month: 10, day: 15),
+            now: date(year: 2026, month: 11, day: 15, hour: 8),
+            calendar: calendar
+        )
+
+        XCTAssertEqual(due.map(\.key), ["2026-11-15"])
+    }
+
+    func testPaydayClampsToLastDayOfShortMonth() {
+        var config = defaultConfig
+        config.payday = 31
+        let clock = SalaryClock(config: config)
+
+        XCTAssertEqual(
+            clock.paydayDate(
+                inMonthOf: date(year: 2026, month: 2, day: 10),
+                calendar: calendar
+            ),
+            date(year: 2026, month: 2, day: 28)
+        )
+        XCTAssertEqual(
+            clock.paydayOnOrBefore(
+                date(year: 2026, month: 3, day: 1),
+                calendar: calendar
+            ),
+            date(year: 2026, month: 2, day: 28)
+        )
+        XCTAssertEqual(clock.daysToPayday(
+            from: date(year: 2026, month: 2, day: 10),
+            calendar: calendar
+        ), 18)
+    }
+
+    func testSettlementPeriodStartsDayAfterPreviousPayday() {
+        let clock = SalaryClock(config: defaultConfig)
+        let period = clock.periodEnding(
+            at: date(year: 2026, month: 11, day: 15),
+            calendar: calendar
+        )
+
+        XCTAssertEqual(period.start, date(year: 2026, month: 10, day: 16))
+        XCTAssertEqual(period.end, date(year: 2026, month: 11, day: 15))
+        XCTAssertEqual(period.key, "2026-11-15")
+    }
+
+    private func date(year: Int, month: Int, day: Int, hour: Int = 0) -> Date {
+        calendar.date(
+            from: DateComponents(
+                year: year,
+                month: month,
+                day: day,
+                hour: hour
+            )
+        )!
+    }
+
     private func date(day: Int, hour: Int, minute: Int) -> Date {
         calendar.date(
             from: DateComponents(

@@ -65,3 +65,40 @@ jobs:
         with:
           name: wagejar-ios-simulator-screenshot
           path: ios/WageJarUITestAttachments
+
+  unsigned-ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate iOS project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned device IPA
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project WageJar.xcodeproj \
+            -scheme WageJar \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath DerivedDataDevice \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            build
+          mkdir -p Payload
+          cp -R DerivedDataDevice/Build/Products/Release-iphoneos/WageJar.app Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload WageJar-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: wagejar-ios-unsigned-ipa
+          path: ios/WageJar-unsigned.ipa

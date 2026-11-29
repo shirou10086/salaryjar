@@ -95,6 +95,23 @@ struct SettingsView: View {
             ) {
                 LabeledContent("settings.payday", value: "\(store.settings.salary.payday)")
             }
+
+            Toggle(
+                "settings.autoSettle",
+                isOn: Binding(
+                    get: { store.settings.autoSettleEnabled },
+                    set: { enabled in
+                        var settings = store.settings
+                        settings.autoSettleEnabled = enabled
+                        store.settings = settings
+                    }
+                )
+            )
+            .accessibilityIdentifier("settings.autoSettle")
+
+            Text("settings.autoSettleHint")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
         }
     }
 

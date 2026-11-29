@@ -7,13 +7,17 @@ struct AppSettings: Codable, Equatable {
     var hideAmounts: Bool
     var goalName: String
     var goalAmountCents: Int
+    var autoSettleEnabled: Bool
+    var lastSettledPeriodEnd: Date?
 
     static let `default` = AppSettings(
         salary: SalaryConfig(),
         onboarded: false,
         hideAmounts: false,
         goalName: "",
-        goalAmountCents: 1_000_000
+        goalAmountCents: 1_000_000,
+        autoSettleEnabled: true,
+        lastSettledPeriodEnd: nil
     )
 
     init(
@@ -21,13 +25,17 @@ struct AppSettings: Codable, Equatable {
         onboarded: Bool,
         hideAmounts: Bool,
         goalName: String = "",
-        goalAmountCents: Int = 1_000_000
+        goalAmountCents: Int = 1_000_000,
+        autoSettleEnabled: Bool = true,
+        lastSettledPeriodEnd: Date? = nil
     ) {
         self.salary = salary
         self.onboarded = onboarded
         self.hideAmounts = hideAmounts
         self.goalName = goalName
         self.goalAmountCents = goalAmountCents
+        self.autoSettleEnabled = autoSettleEnabled
+        self.lastSettledPeriodEnd = lastSettledPeriodEnd
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -36,6 +44,8 @@ struct AppSettings: Codable, Equatable {
         case hideAmounts
         case goalName
         case goalAmountCents
+        case autoSettleEnabled
+        case lastSettledPeriodEnd
     }
 
     init(from decoder: Decoder) throws {
@@ -46,6 +56,14 @@ struct AppSettings: Codable, Equatable {
         goalName = try container.decodeIfPresent(String.self, forKey: .goalName) ?? ""
         goalAmountCents = try container.decodeIfPresent(Int.self, forKey: .goalAmountCents)
             ?? 1_000_000
+        autoSettleEnabled = try container.decodeIfPresent(
+            Bool.self,
+            forKey: .autoSettleEnabled
+        ) ?? true
+        lastSettledPeriodEnd = try container.decodeIfPresent(
+            Date.self,
+            forKey: .lastSettledPeriodEnd
+        )
     }
 }
 

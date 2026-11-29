@@ -83,6 +83,7 @@
 "ledger.dayExpense" = "Expenses %@";
 "ledger.deleteTitle" = "Delete transaction?";
 "ledger.deleteHint" = "This cannot be undone.";
+"ledger.autoSettled" = "Auto-recorded";
 "ledger.previousMonth" = "Previous month";
 "ledger.currentMonth" = "Back to this month";
 "ledger.nextMonth" = "Next month";
@@ -104,6 +105,8 @@
 "settings.salarySection" = "Salary";
 "settings.monthlySalary" = "Monthly salary";
 "settings.payday" = "Payday";
+"settings.autoSettle" = "Record salary on payday";
+"settings.autoSettleHint" = "Opening WageJar on payday adds the full monthly salary to your ledger. Historical paydays are not backfilled.";
 "settings.paidDays" = "Paid days per month";
 "settings.workHours" = "Work hours";
 "settings.workStart" = "Start";

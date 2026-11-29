@@ -166,6 +166,9 @@ struct TransactionRow: View {
 
     private var detailText: String {
         let timestamp = SalaryFormatting.transactionTimestamp(transaction.occurredAt)
+        if transaction.isAutomatic {
+            return "\(String(localized: "ledger.autoSettled")) · \(timestamp)"
+        }
         return transaction.note.isEmpty ? timestamp : "\(transaction.note) · \(timestamp)"
     }
 }
